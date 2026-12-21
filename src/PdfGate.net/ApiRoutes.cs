@@ -57,6 +57,12 @@ internal static class ApiRoutes
         return $"envelope/{Uri.EscapeDataString(envelopeId)}/embed-link";
     }
 
+    internal static string ChangeEnvelopeRecipient(string envelopeId)
+    {
+        return
+            $"envelope/{Uri.EscapeDataString(envelopeId)}/change-recipient";
+    }
+
     internal static string ListRecipients(string email)
     {
         return $"recipients?email={Uri.EscapeDataString(email)}";

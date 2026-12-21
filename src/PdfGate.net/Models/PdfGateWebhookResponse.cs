@@ -139,6 +139,12 @@ public enum WebhookEventType
     EnvelopeRecipientActivated,
 
     /// <summary>
+    ///     A recipient who had not signed was replaced with another recipient
+    ///     on a document.
+    /// </summary>
+    EnvelopeRecipientChanged,
+
+    /// <summary>
     ///     A recipient signed a document within an envelope.
     /// </summary>
     EnvelopeRecipientSigned,
@@ -253,6 +259,8 @@ internal sealed class WebhookEventTypeJsonConverter
             "envelope.deleted" => WebhookEventType.EnvelopeDeleted,
             "envelope.recipient.activated" =>
                 WebhookEventType.EnvelopeRecipientActivated,
+            "envelope.recipient.changed" =>
+                WebhookEventType.EnvelopeRecipientChanged,
             "envelope.recipient.signed" =>
                 WebhookEventType.EnvelopeRecipientSigned,
             "envelope.document.completed" =>
@@ -276,6 +284,8 @@ internal sealed class WebhookEventTypeJsonConverter
             WebhookEventType.EnvelopeDeleted => "envelope.deleted",
             WebhookEventType.EnvelopeRecipientActivated =>
                 "envelope.recipient.activated",
+            WebhookEventType.EnvelopeRecipientChanged =>
+                "envelope.recipient.changed",
             WebhookEventType.EnvelopeRecipientSigned =>
                 "envelope.recipient.signed",
             WebhookEventType.EnvelopeDocumentCompleted =>
