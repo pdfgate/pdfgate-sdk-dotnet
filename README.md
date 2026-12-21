@@ -404,6 +404,35 @@ Load `embedLink.Url` in an iframe in your application:
 
 When the signing session ends, the iframe redirects to your `ReturnUrl` with `event` (`signing_complete`, `voided`, `expired` or `not_found`), `envelopeId`, `documentId` and `recipientId` appended as query parameters. Existing query parameters on the `ReturnUrl` are preserved.
 
+### Change an Envelope Recipient
+
+Replace a recipient who has not signed with another recipient, on an envelope in `created` or `in_progress` status. A recipient who has signed a document cannot be changed on that document. The new recipient is an existing recipient and must be different from the one being replaced, so create a new person with `CreateRecipientAsync` first. The new recipient keeps the role, fields and signing order of the previous one.
+
+```csharp
+PdfGateRecipient newRecipient = await client.CreateRecipientAsync(
+    new CreateRecipientRequest
+    {
+        Email = "maria@example.com",
+        Name = "Maria Jones"
+    },
+    CancellationToken.None);
+
+PdfGateEnvelope changedEnvelope = await client.ChangeEnvelopeRecipientAsync(
+    new ChangeEnvelopeRecipientRequest
+    {
+        Id = envelope.Id,
+        RecipientId = envelope.Documents[0].Recipients[0].RecipientId!, // the recipient to replace
+        NewRecipientId = newRecipient.Id,
+        DocumentIds = [envelope.Documents[0].SourceDocumentId] // optional
+    },
+    CancellationToken.None);
+
+string? changedRecipientId =
+    changedEnvelope.Documents[0].Recipients[0].RecipientId;
+```
+
+Without `DocumentIds` the change applies to every document of the envelope that the recipient has not signed. The change applies to all of the documents or to none. An embedded recipient stays embedded, and embed links created before the change stop working, so always create a new link with `CreateEmbedLinkAsync` and the `RecipientId` of the new recipient. Each changed document triggers the `envelope.recipient.changed` webhook event with `sourceDocumentId`, `newRecipientId` and `previousRecipientId`.
+
 ### Managing Recipients
 
 Store recipients once and reuse them across envelopes by referencing their `RecipientId`. Emails are not unique: every `CreateRecipientAsync` call creates a new recipient. The email is stored lowercased and cannot be changed after creation.
@@ -610,7 +639,8 @@ The subscribable events are exposed via `WebhookEventType`: `EnvelopeSent`,
 `EnvelopeCompleted`, `EnvelopeExpired`, `EnvelopeVoided`, `EnvelopeDeleted`,
 `EnvelopeRecipientSigned`, `EnvelopeRecipientActivated` (it became a
 recipient's turn to sign on a document with a signing order),
-`EnvelopeDocumentCompleted`, `RecipientSignatureEnrolled` (a recipient
+`EnvelopeRecipientChanged` (a recipient who had not signed was replaced with
+another recipient on a document), `EnvelopeDocumentCompleted`, `RecipientSignatureEnrolled` (a recipient
 completed the enrolment of a stored signature) and `RecipientSignatureRevoked`
 (an active stored signature was removed). The webhook URL must be publicly
 accessible (localhost is not supported).

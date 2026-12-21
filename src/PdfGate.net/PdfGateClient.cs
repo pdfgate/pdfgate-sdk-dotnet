@@ -1199,6 +1199,117 @@ public sealed class PdfGateClient : IDisposable
     }
 
     /// <summary>
+    ///     Replaces an envelope recipient who has not signed with another
+    ///     recipient. The envelope must be in created or in_progress status.
+    ///     A recipient who has signed a document cannot be changed on that
+    ///     document. The new recipient is an existing recipient and must be
+    ///     different from the one being replaced, so create a new person with
+    ///     <see cref="CreateRecipient(CreateRecipientRequest)" /> first. The
+    ///     new recipient keeps the role, fields and signing order of the
+    ///     previous one. Without DocumentIds the change applies to every
+    ///     document of the envelope that the recipient has not signed. The
+    ///     change applies to all of the documents or to none. An embedded
+    ///     recipient stays embedded. Embed links created before the change
+    ///     stop working, so always create a new one with
+    ///     <see cref="CreateEmbedLink(CreateEmbedLinkRequest)" /> and the
+    ///     recipientId of the new recipient. Each changed document triggers
+    ///     the envelope.recipient.changed webhook event.
+    /// </summary>
+    /// <param name="request">Change envelope recipient request payload. See <see cref="ChangeEnvelopeRecipientRequest" />.</param>
+    /// <returns>Updated envelope metadata response.</returns>
+    public PdfGateEnvelope ChangeEnvelopeRecipient(
+        ChangeEnvelopeRecipientRequest request)
+    {
+        return ChangeEnvelopeRecipient(request, CancellationToken.None);
+    }
+
+    /// <summary>
+    ///     Replaces an envelope recipient who has not signed with another
+    ///     recipient. The envelope must be in created or in_progress status.
+    ///     A recipient who has signed a document cannot be changed on that
+    ///     document. The new recipient is an existing recipient and must be
+    ///     different from the one being replaced, so create a new person with
+    ///     <see cref="CreateRecipient(CreateRecipientRequest)" /> first. The
+    ///     new recipient keeps the role, fields and signing order of the
+    ///     previous one. Without DocumentIds the change applies to every
+    ///     document of the envelope that the recipient has not signed. The
+    ///     change applies to all of the documents or to none. An embedded
+    ///     recipient stays embedded. Embed links created before the change
+    ///     stop working, so always create a new one with
+    ///     <see cref="CreateEmbedLink(CreateEmbedLinkRequest)" /> and the
+    ///     recipientId of the new recipient. Each changed document triggers
+    ///     the envelope.recipient.changed webhook event.
+    /// </summary>
+    /// <param name="request">Change envelope recipient request payload. See <see cref="ChangeEnvelopeRecipientRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Updated envelope metadata response.</returns>
+    public PdfGateEnvelope ChangeEnvelopeRecipient(
+        ChangeEnvelopeRecipientRequest request,
+        CancellationToken cancellationToken)
+    {
+        Guard.ThrowIfNull(request);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.ChangeEnvelopeRecipient(request.Id);
+        var content = _httpClient.PostAsJson(url,
+            BuildChangeEnvelopeRecipientBody(request), cts.Token);
+
+        return _responseParser.ParseEnvelope(content, url);
+    }
+
+    /// <summary>
+    ///     Replaces an envelope recipient who has not signed with another
+    ///     recipient. The envelope must be in created or in_progress status.
+    ///     A recipient who has signed a document cannot be changed on that
+    ///     document. The new recipient is an existing recipient and must be
+    ///     different from the one being replaced, so create a new person with
+    ///     <see cref="CreateRecipient(CreateRecipientRequest)" /> first. The
+    ///     new recipient keeps the role, fields and signing order of the
+    ///     previous one. Without DocumentIds the change applies to every
+    ///     document of the envelope that the recipient has not signed. The
+    ///     change applies to all of the documents or to none. An embedded
+    ///     recipient stays embedded. Embed links created before the change
+    ///     stop working, so always create a new one with
+    ///     <see cref="CreateEmbedLink(CreateEmbedLinkRequest)" /> and the
+    ///     recipientId of the new recipient. Each changed document triggers
+    ///     the envelope.recipient.changed webhook event.
+    /// </summary>
+    /// <param name="request">Change envelope recipient request payload. See <see cref="ChangeEnvelopeRecipientRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Updated envelope metadata response.</returns>
+    public async Task<PdfGateEnvelope> ChangeEnvelopeRecipientAsync(
+        ChangeEnvelopeRecipientRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        Guard.ThrowIfNull(request);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.ChangeEnvelopeRecipient(request.Id);
+        var content = await _httpClient.PostAsJsonAsync(url,
+                BuildChangeEnvelopeRecipientBody(request), cts.Token)
+            .ConfigureAwait(false);
+
+        return _responseParser.ParseEnvelope(content, url);
+    }
+
+    private static string BuildChangeEnvelopeRecipientBody(
+        ChangeEnvelopeRecipientRequest request)
+    {
+        // JsonOptions ignores null values, so documentIds is left out of the
+        // body when it is not given.
+        return JsonSerializer.Serialize(new
+        {
+            recipientId = request.RecipientId,
+            documentIds = request.DocumentIds,
+            newRecipientId = request.NewRecipientId
+        }, JsonOptions);
+    }
+
+    /// <summary>
     ///     Permanently delete a stored document.
     ///     A document referenced by a draft or in-progress envelope cannot be
     ///     deleted until those envelopes are completed or expired.
