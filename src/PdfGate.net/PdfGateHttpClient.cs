@@ -165,6 +165,44 @@ internal sealed class PdfGateHttpClient : IDisposable
         }, url, cancellationToken);
     }
 
+    public async Task<string> PatchAsMultipartAsync(string url,
+        MultipartFormDataContent content,
+        CancellationToken cancellationToken = default)
+    {
+        Guard.ThrowIfNull(content);
+
+        return await TrySendRequest(async () =>
+            {
+                // The request message is not disposed, as in
+                // PostAsMultipartAsync: disposing it would close the
+                // caller's file stream.
+                var requestMessage =
+                    new HttpRequestMessage(PatchMethod, url);
+                requestMessage.Content = content;
+                return await _httpClient
+                    .SendAsync(requestMessage, cancellationToken)
+                    .ConfigureAwait(false);
+            }, url, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public string PatchAsMultipart(string url,
+        MultipartFormDataContent content,
+        CancellationToken cancellationToken = default)
+    {
+        Guard.ThrowIfNull(content);
+
+        return TrySendRequest(() =>
+        {
+            using var requestMessage =
+                new HttpRequestMessage(PatchMethod, url);
+            requestMessage.Content = content;
+            return _httpClient.SendAsync(requestMessage, cancellationToken)
+                .GetAwaiter()
+                .GetResult();
+        }, url, cancellationToken);
+    }
+
     public async Task<Stream> GetStreamAsync(string url,
         CancellationToken cancellationToken = default)
     {

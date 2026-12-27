@@ -346,6 +346,54 @@ await client.DeleteEnvelopeAsync(
     CancellationToken.None);
 ```
 
+### Set the Email Subject and Message, and Add Viewers
+
+The signature request email can carry your own subject and message. Set `RequestSubject` and `RequestNote` on the envelope for every recipient, or on a recipient for that recipient only. A value on a recipient overrides the envelope's value and the default subject or text. The reminder emails use the same subject with `Reminder:` in front, and the same message.
+
+```csharp
+PdfGateEnvelope envelope = await client.CreateEnvelopeAsync(
+    new CreateEnvelopeRequest
+    {
+        RequesterName = "John Doe",
+        RequestSubject = "Please sign {{documentName}}",
+        RequestNote = "Hi {{recipientName}},\n{{requesterName}} asks you to sign before Friday.",
+        Viewers =
+        [
+            new EnvelopeViewer { Email = "legal@example.com", Name = "Legal Team" }
+        ],
+        Documents =
+        [
+            new EnvelopeDocument
+            {
+                SourceDocumentId = uploadedResponse.Id,
+                Name = "Employment Agreement",
+                Recipients =
+                [
+                    new EnvelopeRecipient
+                    {
+                        Email = "anna@example.com",
+                        Name = "Anna Smith"
+                    },
+                    new EnvelopeRecipient
+                    {
+                        Email = "mark@example.com",
+                        Name = "Mark Jones",
+                        RequestSubject = "Your countersignature is needed",
+                        RequestNote = "Mark, please countersign after Anna."
+                    }
+                ]
+            }
+        ]
+    },
+    CancellationToken.None);
+
+IReadOnlyList<EnvelopeViewerResponse> viewers = envelope.Viewers;
+```
+
+- `RequestSubject` is one line of up to 200 characters. `RequestNote` is plain text of up to 2,000 characters and keeps its line breaks.
+- The placeholders `{{documentName}}`, `{{recipientName}}` and `{{requesterName}}` are replaced with the real values when the email is sent. Any other placeholder is refused.
+- `Viewers` are up to 10 people who do not sign. Each viewer gets an email when a document of the envelope is completed, with a link to the signed documents and their audit logs. A viewer cannot be a recipient of the envelope, and viewers cannot be changed after the envelope is created. The link is returned as `PreviewLink` on each viewer once a document is completed.
+
 ### Embedded Signing
 
 Embedded recipients sign inside your own application through an embed link instead of receiving emails from PDFGate. Mark a recipient as `Embedded` when creating the envelope:
@@ -432,6 +480,75 @@ string? changedRecipientId =
 ```
 
 Without `DocumentIds` the change applies to every document of the envelope that the recipient has not signed. The change applies to all of the documents or to none. An embedded recipient stays embedded, and embed links created before the change stop working, so always create a new link with `CreateEmbedLinkAsync` and the `RecipientId` of the new recipient. Each changed document triggers the `envelope.recipient.changed` webhook event with `sourceDocumentId`, `newRecipientId` and `previousRecipientId`.
+
+### Branding
+
+A branding is a logo and an optional colour. An envelope with a branding shows them in its signing emails, on its signing page and in its audit log, in place of the PDFGate logo and colours.
+
+```csharp
+using FileStream logo = File.OpenRead("logo.png");
+
+PdfGateBranding branding = await client.CreateBrandingAsync(
+    new CreateBrandingRequest
+    {
+        Name = "Acme Corp",
+        Logo = new PdfGateFile { Name = "logo.png", Content = logo },
+        PrimaryColor = "#0055d4", // optional
+        IsDefault = true, // optional
+        Metadata = new { brand = "acme" } // optional
+    },
+    CancellationToken.None);
+
+PdfGateEnvelope envelope = await client.CreateEnvelopeAsync(
+    new CreateEnvelopeRequest
+    {
+        RequesterName = "John Doe",
+        BrandingId = branding.Id,
+        Documents =
+        [
+            new EnvelopeDocument
+            {
+                SourceDocumentId = uploadedResponse.Id,
+                Name = "Employment Agreement",
+                Recipients =
+                [
+                    new EnvelopeRecipient
+                    {
+                        Email = "anna@example.com",
+                        Name = "Anna Smith"
+                    }
+                ]
+            }
+        ]
+    },
+    CancellationToken.None);
+
+PdfGateBrandingList list = await client.ListBrandingsAsync(CancellationToken.None);
+IReadOnlyList<PdfGateBranding> brandings = list.Brandings;
+
+PdfGateBranding fetched = await client.GetBrandingAsync(
+    new GetBrandingRequest { Id = branding.Id },
+    CancellationToken.None);
+
+// Only the properties you set change. Set a new `Logo` to replace the image.
+PdfGateBranding updated = await client.UpdateBrandingAsync(
+    new UpdateBrandingRequest
+    {
+        Id = branding.Id,
+        Name = "Acme",
+        PrimaryColor = "" // an empty string removes the colour
+    },
+    CancellationToken.None);
+
+await client.DeleteBrandingAsync(
+    new DeleteBrandingRequest { Id = branding.Id },
+    CancellationToken.None);
+```
+
+- The logo must be a PNG or JPG file of 200 KB or less. Its width and its height can be up to 2000 pixels each.
+- `PrimaryColor` is a hex value such as `#0055d4` and must be dark enough for white text.
+- The default branding is used for every envelope that is created without a `BrandingId`. Set `NoBranding = true` on the create envelope request to create an envelope with no branding.
+- A change to a branding applies to every envelope that uses it, including envelopes that were already sent. The address of a replaced logo keeps working. The ending of `LogoUrl` follows the file type, so it changes when a PNG is replaced with a JPG. The new image can take up to 10 minutes to appear. When a branding is deleted, those envelopes show the PDFGate logo and colours again.
 
 ### Managing Recipients
 

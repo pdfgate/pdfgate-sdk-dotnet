@@ -98,6 +98,81 @@ public sealed record PdfGateEnvelope
         get;
         init;
     }
+
+    /// <summary>
+    ///     Identifier of the branding the envelope uses. Null when the
+    ///     envelope has no branding.
+    /// </summary>
+    public string? BrandingId
+    {
+        get;
+        init;
+    }
+
+    /// <summary>
+    ///     Subject of the signature request email set on the envelope, if
+    ///     any.
+    /// </summary>
+    public string? RequestSubject
+    {
+        get;
+        init;
+    }
+
+    /// <summary>
+    ///     Message of the signature request and reminder emails set on the
+    ///     envelope, if any.
+    /// </summary>
+    public string? RequestNote
+    {
+        get;
+        init;
+    }
+
+    /// <summary>
+    ///     Viewers of the envelope. Empty when the envelope has none.
+    /// </summary>
+    public IReadOnlyList<EnvelopeViewerResponse> Viewers
+    {
+        get;
+        init;
+    } = [];
+}
+
+/// <summary>
+///     Envelope viewer metadata returned by the API. A viewer does not sign
+///     and is emailed a link to the signed documents and their audit logs
+///     when a document of the envelope is completed.
+/// </summary>
+public sealed record EnvelopeViewerResponse
+{
+    /// <summary>
+    ///     Viewer email address.
+    /// </summary>
+    public string Email
+    {
+        get;
+        init;
+    } = string.Empty;
+
+    /// <summary>
+    ///     Viewer display name.
+    /// </summary>
+    public string Name
+    {
+        get;
+        init;
+    } = string.Empty;
+
+    /// <summary>
+    ///     Link to the signed documents and their audit logs. Present once a
+    ///     document of the envelope is completed.
+    /// </summary>
+    public string? PreviewLink
+    {
+        get;
+        init;
+    }
 }
 
 /// <summary>
@@ -290,6 +365,26 @@ public sealed record EnvelopeRecipientResponse
     ///     Link to preview the signed document. Present once the recipient has signed.
     /// </summary>
     public string? PreviewLink
+    {
+        get;
+        init;
+    }
+
+    /// <summary>
+    ///     Subject of the signature request email set for this recipient
+    ///     only, if any.
+    /// </summary>
+    public string? RequestSubject
+    {
+        get;
+        init;
+    }
+
+    /// <summary>
+    ///     Message of the signature request and reminder emails set for this
+    ///     recipient only, if any.
+    /// </summary>
+    public string? RequestNote
     {
         get;
         init;

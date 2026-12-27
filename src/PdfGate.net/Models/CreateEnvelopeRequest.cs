@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace PdfGate.net.Models;
 
 /// <summary>
@@ -38,6 +40,96 @@ public sealed record CreateEnvelopeRequest
     ///     expiration setting.
     /// </summary>
     public int? ExpiresInDays
+    {
+        get;
+        init;
+    }
+
+    /// <summary>
+    ///     Identifier of the branding whose logo and colour the envelope
+    ///     shows in its signing emails, on its signing page and in its audit
+    ///     log. Left out, the envelope uses the account's default branding.
+    ///     Set <see cref="NoBranding" /> to use no branding at all.
+    /// </summary>
+    public string? BrandingId
+    {
+        get;
+        init;
+    }
+
+    /// <summary>
+    ///     Set to true to create the envelope with no branding, even when
+    ///     the account has a default branding. It sends
+    ///     <c>"brandingId": null</c> and wins over <see cref="BrandingId" />.
+    /// </summary>
+    [JsonIgnore]
+    public bool NoBranding
+    {
+        get;
+        init;
+    }
+
+    /// <summary>
+    ///     Subject of the signature request email for every recipient. One
+    ///     line of up to 200 characters. The placeholders
+    ///     <c>{{documentName}}</c>, <c>{{recipientName}}</c> and
+    ///     <c>{{requesterName}}</c> are replaced when the email is sent. Any
+    ///     other placeholder is refused. The reminder emails use the same
+    ///     subject with <c>Reminder:</c> in front.
+    /// </summary>
+    public string? RequestSubject
+    {
+        get;
+        init;
+    }
+
+    /// <summary>
+    ///     Message of the signature request and reminder emails for every
+    ///     recipient. Plain text of up to 2,000 characters that keeps its
+    ///     line breaks. It takes the same placeholders as
+    ///     <see cref="RequestSubject" />.
+    /// </summary>
+    public string? RequestNote
+    {
+        get;
+        init;
+    }
+
+    /// <summary>
+    ///     Up to 10 people who do not sign. Each viewer gets an email when a
+    ///     document of the envelope is completed, with a link to the signed
+    ///     documents and their audit logs. A viewer cannot be a recipient of
+    ///     the envelope, and viewers cannot be changed after the envelope is
+    ///     created.
+    /// </summary>
+    public IReadOnlyList<EnvelopeViewer>? Viewers
+    {
+        get;
+        init;
+    }
+}
+
+/// <summary>
+///     Viewer included in a create envelope request. A viewer does not sign
+///     and is emailed a link to the signed documents and their audit logs
+///     when a document of the envelope is completed.
+/// </summary>
+public sealed record EnvelopeViewer
+{
+    /// <summary>
+    ///     Viewer email address. It cannot be the email of a recipient of
+    ///     the envelope or of another viewer.
+    /// </summary>
+    public required string Email
+    {
+        get;
+        init;
+    }
+
+    /// <summary>
+    ///     Viewer display name.
+    /// </summary>
+    public required string Name
     {
         get;
         init;
@@ -188,6 +280,29 @@ public sealed record EnvelopeRecipient
     ///     Maximum number of reminder attempts.
     /// </summary>
     public int? ReminderAttempts
+    {
+        get;
+        init;
+    }
+
+    /// <summary>
+    ///     Subject of the signature request email for this recipient only.
+    ///     It overrides the envelope's <see cref="CreateEnvelopeRequest.RequestSubject" />
+    ///     and the default subject.
+    /// </summary>
+    public string? RequestSubject
+    {
+        get;
+        init;
+    }
+
+    /// <summary>
+    ///     Message of the signature request and reminder emails for this
+    ///     recipient only. It overrides the envelope's
+    ///     <see cref="CreateEnvelopeRequest.RequestNote" /> and the default
+    ///     text.
+    /// </summary>
+    public string? RequestNote
     {
         get;
         init;
