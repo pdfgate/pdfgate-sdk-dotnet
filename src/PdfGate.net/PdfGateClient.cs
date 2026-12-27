@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 using PdfGate.net.Models;
@@ -223,7 +224,7 @@ public sealed class PdfGateClient : IDisposable
             CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
                 cancellationToken);
         var url = ApiRoutes.CreateEnvelope;
-        var jsonRequest = JsonSerializer.Serialize(request, JsonOptions);
+        var jsonRequest = BuildCreateEnvelopeBody(request);
         var content = _httpClient.PostAsJson(url, jsonRequest,
             cts.Token);
 
@@ -254,11 +255,27 @@ public sealed class PdfGateClient : IDisposable
             CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
                 cancellationToken);
         var url = ApiRoutes.CreateEnvelope;
-        var jsonRequest = JsonSerializer.Serialize(request, JsonOptions);
+        var jsonRequest = BuildCreateEnvelopeBody(request);
         var content = await _httpClient.PostAsJsonAsync(url, jsonRequest,
             cts.Token).ConfigureAwait(false);
 
         return _responseParser.ParseEnvelope(content, url);
+    }
+
+    private static string BuildCreateEnvelopeBody(
+        CreateEnvelopeRequest request)
+    {
+        if (!request.NoBranding)
+            return JsonSerializer.Serialize(request, JsonOptions);
+
+        // JsonOptions ignores null values, and the API reads a left-out
+        // brandingId as "use the account's default branding". "No branding"
+        // needs an explicit null, so it is written on the JSON object.
+        JsonObject body = JsonSerializer
+            .SerializeToNode(request, JsonOptions)!.AsObject();
+        body["brandingId"] = null;
+
+        return body.ToJsonString(JsonOptions);
     }
 
     /// <summary>
@@ -1821,6 +1838,349 @@ public sealed class PdfGateClient : IDisposable
     {
         return _responseParser.Parse<PdfGateRecipient>(content, url,
             recipient => !string.IsNullOrEmpty(recipient.Id));
+    }
+
+    /// <summary>
+    ///     Creates a branding from a logo and an optional colour. An envelope
+    ///     with a branding shows them in its signing emails, on its signing page
+    ///     and in its audit log, in place of the PDFGate logo and colours. The
+    ///     logo must be a PNG or JPG file of 200 KB or less, with a width and a
+    ///     height of up to 2000 pixels each. The default branding is used for
+    ///     every envelope created without a branding id. The stream of the logo
+    ///     is owned by the caller so it must be disposed by the caller.
+    /// </summary>
+    /// <param name="request">Create branding request payload. See <see cref="CreateBrandingRequest" />.</param>
+    /// <returns>Created branding metadata response.</returns>
+    public PdfGateBranding CreateBranding(
+        CreateBrandingRequest request)
+    {
+        return CreateBranding(request, CancellationToken.None);
+    }
+
+    /// <summary>
+    ///     Creates a branding from a logo and an optional colour. An envelope
+    ///     with a branding shows them in its signing emails, on its signing page
+    ///     and in its audit log, in place of the PDFGate logo and colours. The
+    ///     logo must be a PNG or JPG file of 200 KB or less, with a width and a
+    ///     height of up to 2000 pixels each. The default branding is used for
+    ///     every envelope created without a branding id. The stream of the logo
+    ///     is owned by the caller so it must be disposed by the caller.
+    /// </summary>
+    /// <param name="request">Create branding request payload. See <see cref="CreateBrandingRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Created branding metadata response.</returns>
+    public PdfGateBranding CreateBranding(
+        CreateBrandingRequest request,
+        CancellationToken cancellationToken)
+    {
+        Guard.ThrowIfNull(request);
+        Guard.ThrowIfNull(request.Logo);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.CreateBranding;
+        MultipartFormDataContent form = BuildCreateBrandingForm(request);
+        var content = _httpClient.PostAsMultipart(url, form, cts.Token);
+
+        return ParseBranding(content, url);
+    }
+
+    /// <summary>
+    ///     Creates a branding from a logo and an optional colour. An envelope
+    ///     with a branding shows them in its signing emails, on its signing page
+    ///     and in its audit log, in place of the PDFGate logo and colours. The
+    ///     logo must be a PNG or JPG file of 200 KB or less, with a width and a
+    ///     height of up to 2000 pixels each. The default branding is used for
+    ///     every envelope created without a branding id. The stream of the logo
+    ///     is owned by the caller so it must be disposed by the caller.
+    /// </summary>
+    /// <param name="request">Create branding request payload. See <see cref="CreateBrandingRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Created branding metadata response.</returns>
+    public async Task<PdfGateBranding> CreateBrandingAsync(
+        CreateBrandingRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        Guard.ThrowIfNull(request);
+        Guard.ThrowIfNull(request.Logo);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.CreateBranding;
+        MultipartFormDataContent form = BuildCreateBrandingForm(request);
+        var content = await _httpClient.PostAsMultipartAsync(url, form,
+            cts.Token).ConfigureAwait(false);
+
+        return ParseBranding(content, url);
+    }
+
+    /// <summary>
+    ///     Lists the brandings of the account, newest first.
+    /// </summary>
+    /// <returns>List of the brandings of the account.</returns>
+    public PdfGateBrandingList ListBrandings()
+    {
+        return ListBrandings(CancellationToken.None);
+    }
+
+    /// <summary>
+    ///     Lists the brandings of the account, newest first.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>List of the brandings of the account.</returns>
+    public PdfGateBrandingList ListBrandings(
+        CancellationToken cancellationToken)
+    {
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.ListBrandings;
+        var content = _httpClient.Get(url, cts.Token);
+
+        return _responseParser.Parse<PdfGateBrandingList>(content, url);
+    }
+
+    /// <summary>
+    ///     Lists the brandings of the account, newest first.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>List of the brandings of the account.</returns>
+    public async Task<PdfGateBrandingList> ListBrandingsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.ListBrandings;
+        var content = await _httpClient.GetAsync(url, cts.Token)
+            .ConfigureAwait(false);
+
+        return _responseParser.Parse<PdfGateBrandingList>(content, url);
+    }
+
+    /// <summary>
+    ///     Gets a branding by its identifier.
+    /// </summary>
+    /// <param name="request">Get branding request payload. See <see cref="GetBrandingRequest" />.</param>
+    /// <returns>Branding metadata response.</returns>
+    public PdfGateBranding GetBranding(
+        GetBrandingRequest request)
+    {
+        return GetBranding(request, CancellationToken.None);
+    }
+
+    /// <summary>
+    ///     Gets a branding by its identifier.
+    /// </summary>
+    /// <param name="request">Get branding request payload. See <see cref="GetBrandingRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Branding metadata response.</returns>
+    public PdfGateBranding GetBranding(
+        GetBrandingRequest request,
+        CancellationToken cancellationToken)
+    {
+        Guard.ThrowIfNull(request);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.GetBranding(request.Id);
+        var content = _httpClient.Get(url, cts.Token);
+
+        return ParseBranding(content, url);
+    }
+
+    /// <summary>
+    ///     Gets a branding by its identifier.
+    /// </summary>
+    /// <param name="request">Get branding request payload. See <see cref="GetBrandingRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Branding metadata response.</returns>
+    public async Task<PdfGateBranding> GetBrandingAsync(
+        GetBrandingRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        Guard.ThrowIfNull(request);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.GetBranding(request.Id);
+        var content = await _httpClient.GetAsync(url, cts.Token)
+            .ConfigureAwait(false);
+
+        return ParseBranding(content, url);
+    }
+
+    /// <summary>
+    ///     Updates a branding. Only the properties that are set change. Set a
+    ///     new logo to replace the image, and set the colour to an empty string
+    ///     to remove it. A change applies to every envelope that uses the
+    ///     branding, including envelopes that were already sent. The URL of a
+    ///     replaced logo keeps working. Its ending follows the file type, so it
+    ///     changes when a PNG is replaced with a JPG. The new image can take up
+    ///     to 10 minutes to appear. The stream of a new logo is owned by the
+    ///     caller so it must be disposed by the caller.
+    /// </summary>
+    /// <param name="request">Update branding request payload. See <see cref="UpdateBrandingRequest" />.</param>
+    /// <returns>Updated branding metadata response.</returns>
+    public PdfGateBranding UpdateBranding(
+        UpdateBrandingRequest request)
+    {
+        return UpdateBranding(request, CancellationToken.None);
+    }
+
+    /// <summary>
+    ///     Updates a branding. Only the properties that are set change. Set a
+    ///     new logo to replace the image, and set the colour to an empty string
+    ///     to remove it. A change applies to every envelope that uses the
+    ///     branding, including envelopes that were already sent. The URL of a
+    ///     replaced logo keeps working. Its ending follows the file type, so it
+    ///     changes when a PNG is replaced with a JPG. The new image can take up
+    ///     to 10 minutes to appear. The stream of a new logo is owned by the
+    ///     caller so it must be disposed by the caller.
+    /// </summary>
+    /// <param name="request">Update branding request payload. See <see cref="UpdateBrandingRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Updated branding metadata response.</returns>
+    public PdfGateBranding UpdateBranding(
+        UpdateBrandingRequest request,
+        CancellationToken cancellationToken)
+    {
+        Guard.ThrowIfNull(request);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.GetBranding(request.Id);
+        var content = request.Logo is null
+            ? _httpClient.PatchAsJson(url, BuildUpdateBrandingBody(request),
+                cts.Token)
+            : _httpClient.PatchAsMultipart(url,
+                BuildUpdateBrandingForm(request), cts.Token);
+
+        return ParseBranding(content, url);
+    }
+
+    /// <summary>
+    ///     Updates a branding. Only the properties that are set change. Set a
+    ///     new logo to replace the image, and set the colour to an empty string
+    ///     to remove it. A change applies to every envelope that uses the
+    ///     branding, including envelopes that were already sent. The URL of a
+    ///     replaced logo keeps working. Its ending follows the file type, so it
+    ///     changes when a PNG is replaced with a JPG. The new image can take up
+    ///     to 10 minutes to appear. The stream of a new logo is owned by the
+    ///     caller so it must be disposed by the caller.
+    /// </summary>
+    /// <param name="request">Update branding request payload. See <see cref="UpdateBrandingRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Updated branding metadata response.</returns>
+    public async Task<PdfGateBranding> UpdateBrandingAsync(
+        UpdateBrandingRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        Guard.ThrowIfNull(request);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.GetBranding(request.Id);
+        var content = request.Logo is null
+            ? await _httpClient.PatchAsJsonAsync(url,
+                    BuildUpdateBrandingBody(request), cts.Token)
+                .ConfigureAwait(false)
+            : await _httpClient.PatchAsMultipartAsync(url,
+                    BuildUpdateBrandingForm(request), cts.Token)
+                .ConfigureAwait(false);
+
+        return ParseBranding(content, url);
+    }
+
+    /// <summary>
+    ///     Deletes a branding. Envelopes that use it show the PDFGate logo and
+    ///     colours again.
+    /// </summary>
+    /// <param name="request">Delete branding request payload. See <see cref="DeleteBrandingRequest" />.</param>
+    public void DeleteBranding(
+        DeleteBrandingRequest request)
+    {
+        DeleteBranding(request, CancellationToken.None);
+    }
+
+    /// <summary>
+    ///     Deletes a branding. Envelopes that use it show the PDFGate logo and
+    ///     colours again.
+    /// </summary>
+    /// <param name="request">Delete branding request payload. See <see cref="DeleteBrandingRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    public void DeleteBranding(
+        DeleteBrandingRequest request,
+        CancellationToken cancellationToken)
+    {
+        Guard.ThrowIfNull(request);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.GetBranding(request.Id);
+        _httpClient.Delete(url, cts.Token);
+    }
+
+    /// <summary>
+    ///     Deletes a branding. Envelopes that use it show the PDFGate logo and
+    ///     colours again.
+    /// </summary>
+    /// <param name="request">Delete branding request payload. See <see cref="DeleteBrandingRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    public async Task DeleteBrandingAsync(
+        DeleteBrandingRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        Guard.ThrowIfNull(request);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.GetBranding(request.Id);
+        await _httpClient.DeleteAsync(url, cts.Token).ConfigureAwait(false);
+    }
+
+    private static MultipartFormDataContent BuildCreateBrandingForm(
+        CreateBrandingRequest request)
+    {
+        return new BrandingMultipartRequestBuilder(request.Logo,
+            request.Name, request.PrimaryColor, request.IsDefault,
+            request.Metadata, JsonOptions).Build();
+    }
+
+    private static MultipartFormDataContent BuildUpdateBrandingForm(
+        UpdateBrandingRequest request)
+    {
+        return new BrandingMultipartRequestBuilder(request.Logo!,
+            request.Name, request.PrimaryColor, request.IsDefault,
+            request.Metadata, JsonOptions).Build();
+    }
+
+    private static string BuildUpdateBrandingBody(
+        UpdateBrandingRequest request)
+    {
+        // JsonOptions ignores null values, so only the properties that are
+        // set are sent. An empty primaryColor is kept: it removes the colour.
+        return JsonSerializer.Serialize(new
+        {
+            name = request.Name,
+            primaryColor = request.PrimaryColor,
+            isDefault = request.IsDefault,
+            metadata = request.Metadata
+        }, JsonOptions);
+    }
+
+    private PdfGateBranding ParseBranding(string content, string url)
+    {
+        return _responseParser.Parse<PdfGateBranding>(content, url,
+            branding => !string.IsNullOrEmpty(branding.Id));
     }
 
     /// <summary>

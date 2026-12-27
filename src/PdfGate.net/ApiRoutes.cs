@@ -15,6 +15,8 @@ internal static class ApiRoutes
     internal const string UploadFile = "upload";
     internal const string Webhook = "webhook";
     internal const string CreateRecipient = "recipient";
+    internal const string CreateBranding = "branding";
+    internal const string ListBrandings = "brandings";
 
     internal static string GetDocument(string documentId,
         long? preSignedUrlExpiresIn = null)
@@ -97,5 +99,10 @@ internal static class ApiRoutes
     internal static string GetWebhook(string webhookId)
     {
         return $"webhook/{Uri.EscapeDataString(webhookId)}";
+    }
+
+    internal static string GetBranding(string brandingId)
+    {
+        return $"branding/{Uri.EscapeDataString(brandingId)}";
     }
 }
