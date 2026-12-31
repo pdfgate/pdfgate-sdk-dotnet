@@ -137,6 +137,40 @@ public sealed record PdfGateEnvelope
         get;
         init;
     } = [];
+
+    /// <summary>
+    ///     The signing template the envelope was created from. Null when the
+    ///     envelope was not created from a signing template.
+    /// </summary>
+    public EnvelopeTemplateResponse? Template
+    {
+        get;
+        init;
+    }
+}
+
+/// <summary>
+///     The signing template an envelope was created from.
+/// </summary>
+public sealed record EnvelopeTemplateResponse
+{
+    /// <summary>
+    ///     Identifier of the signing template.
+    /// </summary>
+    public string Id
+    {
+        get;
+        init;
+    } = string.Empty;
+
+    /// <summary>
+    ///     Version of the signing template when the envelope was created.
+    /// </summary>
+    public int Version
+    {
+        get;
+        init;
+    }
 }
 
 /// <summary>

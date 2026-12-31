@@ -550,6 +550,98 @@ await client.DeleteBrandingAsync(
 - The default branding is used for every envelope that is created without a `BrandingId`. Set `NoBranding = true` on the create envelope request to create an envelope with no branding.
 - A change to a branding applies to every envelope that uses it, including envelopes that were already sent. The address of a replaced logo keeps working. The ending of `LogoUrl` follows the file type, so it changes when a PNG is replaced with a JPG. The new image can take up to 10 minutes to appear. When a branding is deleted, those envelopes show the PDFGate logo and colours again.
 
+### Signing Templates
+
+A signing template holds one or more documents with their fillable fields and roles, and is sent for signing more than once. You create the template once from stored documents and create an envelope from it for each set of recipients.
+
+```csharp
+PdfGateSigningTemplate template = await client.CreateSigningTemplateAsync(
+    new CreateSigningTemplateRequest
+    {
+        Name = "Employment contract",
+        Documents =
+        [
+            new SigningTemplateDocument
+            {
+                SourceDocumentId = uploadedResponse.Id,
+                Name = "Contract"
+            }
+        ],
+        Metadata = new { department = "hr" } // optional
+    },
+    CancellationToken.None);
+
+// Each document lists its roles, and each role lists its fields.
+SigningTemplateDocumentResponse document = template.Documents[0];
+IEnumerable<string> roles = document.Roles.Select(role => role.Name);
+
+PdfGateEnvelope envelope = await client.CreateSigningTemplateEnvelopeAsync(
+    new CreateSigningTemplateEnvelopeRequest
+    {
+        Id = template.Id,
+        RequesterName = "John Doe",
+        Documents =
+        [
+            new SigningTemplateEnvelopeDocument
+            {
+                DocumentId = document.DocumentId,
+                Recipients =
+                [
+                    new EnvelopeRecipient
+                    {
+                        Role = "employee",
+                        Email = "anna@example.com",
+                        Name = "Anna Smith"
+                    },
+                    new EnvelopeRecipient
+                    {
+                        Role = "manager",
+                        Email = "john@example.com",
+                        Name = "John Doe"
+                    }
+                ]
+            }
+        ]
+    },
+    CancellationToken.None);
+
+EnvelopeTemplateResponse? envelopeTemplate = envelope.Template; // Id = template.Id, Version = 1
+
+await client.SendEnvelopeAsync(
+    new SendEnvelopeRequest { Id = envelope.Id },
+    CancellationToken.None);
+
+PdfGateSigningTemplateList list = await client.ListSigningTemplatesAsync(
+    new ListSigningTemplatesRequest { Page = 1, Limit = 20 },
+    CancellationToken.None);
+IReadOnlyList<PdfGateSigningTemplate> signingTemplates = list.SigningTemplates;
+SigningTemplatePagination pagination = list.Pagination;
+
+PdfGateSigningTemplate fetched = await client.GetSigningTemplateAsync(
+    new GetSigningTemplateRequest { Id = template.Id },
+    CancellationToken.None);
+
+// Only the properties you set change. `Documents` replaces every document of the template.
+PdfGateSigningTemplate updated = await client.UpdateSigningTemplateAsync(
+    new UpdateSigningTemplateRequest
+    {
+        Id = template.Id,
+        Name = "Employment contract 2026"
+    },
+    CancellationToken.None);
+
+await client.DeleteSigningTemplateAsync(
+    new DeleteSigningTemplateRequest { Id = template.Id },
+    CancellationToken.None);
+```
+
+- A source document must be a stored document with fillable fields. The template gets its own copy, so a later change or deletion of the source document does not change the template.
+- The roles of a template document come from the `role` of its fields. A document whose fields have no role gets one role named `Recipient 1`.
+- `CreateSigningTemplateEnvelopeAsync` takes the properties of `CreateEnvelopeAsync`, with each document named by the `DocumentId` it has in the template. The request must include every document of the template, each recipient needs a `Role` of its document, and every role needs exactly one recipient.
+- The envelope gets its own copy of every document and is created in the `created` status, so it is sent with `SendEnvelopeAsync`. Its `Template` holds the ID of the template and the version it had when the envelope was created.
+- The version goes up by one when an envelope is created after the documents, the roles or the fields of the template changed. A template has no `Version` until its first envelope.
+- Signing templates built in the dashboard are returned by these methods too.
+
 ### Managing Recipients
 
 Store recipients once and reuse them across envelopes by referencing their `RecipientId`. Emails are not unique: every `CreateRecipientAsync` call creates a new recipient. The email is stored lowercased and cannot be changed after creation.

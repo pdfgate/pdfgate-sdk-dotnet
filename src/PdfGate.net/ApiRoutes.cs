@@ -17,6 +17,7 @@ internal static class ApiRoutes
     internal const string CreateRecipient = "recipient";
     internal const string CreateBranding = "branding";
     internal const string ListBrandings = "brandings";
+    internal const string CreateSigningTemplate = "signing-template";
 
     internal static string GetDocument(string documentId,
         long? preSignedUrlExpiresIn = null)
@@ -104,5 +105,34 @@ internal static class ApiRoutes
     internal static string GetBranding(string brandingId)
     {
         return $"branding/{Uri.EscapeDataString(brandingId)}";
+    }
+
+    internal static string ListSigningTemplates(int? page = null,
+        int? limit = null)
+    {
+        var query = new List<string>();
+        if (page.HasValue)
+            query.Add(
+                $"page={page.Value.ToString(CultureInfo.InvariantCulture)}");
+
+        if (limit.HasValue)
+            query.Add(
+                $"limit={limit.Value.ToString(CultureInfo.InvariantCulture)}");
+
+        return query.Count == 0
+            ? "signing-templates"
+            : $"signing-templates?{string.Join("&", query)}";
+    }
+
+    internal static string GetSigningTemplate(string signingTemplateId)
+    {
+        return $"signing-template/{Uri.EscapeDataString(signingTemplateId)}";
+    }
+
+    internal static string CreateSigningTemplateEnvelope(
+        string signingTemplateId)
+    {
+        return
+            $"signing-template/{Uri.EscapeDataString(signingTemplateId)}/envelope";
     }
 }

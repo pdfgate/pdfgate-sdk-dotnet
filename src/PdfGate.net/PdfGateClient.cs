@@ -2184,6 +2184,481 @@ public sealed class PdfGateClient : IDisposable
     }
 
     /// <summary>
+    ///     Creates a signing template from stored documents with fillable fields.
+    ///     A signing template holds one or more documents with their fields and
+    ///     roles, and is sent for signing more than once. The template gets its own
+    ///     copy of each source document, so a later change or deletion of a source
+    ///     document does not change the template. The roles of a template document
+    ///     come from the role of its fields. A document whose fields have no role
+    ///     gets one role named <c>Recipient 1</c>.
+    /// </summary>
+    /// <param name="request">Create signing template request payload. See <see cref="CreateSigningTemplateRequest" />.</param>
+    /// <returns>Created signing template metadata response.</returns>
+    public PdfGateSigningTemplate CreateSigningTemplate(
+        CreateSigningTemplateRequest request)
+    {
+        return CreateSigningTemplate(request, CancellationToken.None);
+    }
+
+    /// <summary>
+    ///     Creates a signing template from stored documents with fillable fields.
+    ///     A signing template holds one or more documents with their fields and
+    ///     roles, and is sent for signing more than once. The template gets its own
+    ///     copy of each source document, so a later change or deletion of a source
+    ///     document does not change the template. The roles of a template document
+    ///     come from the role of its fields. A document whose fields have no role
+    ///     gets one role named <c>Recipient 1</c>.
+    /// </summary>
+    /// <param name="request">Create signing template request payload. See <see cref="CreateSigningTemplateRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Created signing template metadata response.</returns>
+    public PdfGateSigningTemplate CreateSigningTemplate(
+        CreateSigningTemplateRequest request,
+        CancellationToken cancellationToken)
+    {
+        Guard.ThrowIfNull(request);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.CreateSigningTemplate;
+        var jsonRequest = JsonSerializer.Serialize(request, JsonOptions);
+        var content = _httpClient.PostAsJson(url, jsonRequest,
+            cts.Token);
+
+        return ParseSigningTemplate(content, url);
+    }
+
+    /// <summary>
+    ///     Creates a signing template from stored documents with fillable fields.
+    ///     A signing template holds one or more documents with their fields and
+    ///     roles, and is sent for signing more than once. The template gets its own
+    ///     copy of each source document, so a later change or deletion of a source
+    ///     document does not change the template. The roles of a template document
+    ///     come from the role of its fields. A document whose fields have no role
+    ///     gets one role named <c>Recipient 1</c>.
+    /// </summary>
+    /// <param name="request">Create signing template request payload. See <see cref="CreateSigningTemplateRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Created signing template metadata response.</returns>
+    public async Task<PdfGateSigningTemplate> CreateSigningTemplateAsync(
+        CreateSigningTemplateRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        Guard.ThrowIfNull(request);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.CreateSigningTemplate;
+        var jsonRequest = JsonSerializer.Serialize(request, JsonOptions);
+        var content = await _httpClient.PostAsJsonAsync(url, jsonRequest,
+            cts.Token).ConfigureAwait(false);
+
+        return ParseSigningTemplate(content, url);
+    }
+
+    /// <summary>
+    ///     Lists the signing templates of the account, newest first. Signing
+    ///     templates built in the dashboard are returned too.
+    /// </summary>
+    /// <returns>Signing templates of the page and the pagination.</returns>
+    public PdfGateSigningTemplateList ListSigningTemplates()
+    {
+        return ListSigningTemplates(CancellationToken.None);
+    }
+
+    /// <summary>
+    ///     Lists the signing templates of the account, newest first. Signing
+    ///     templates built in the dashboard are returned too.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Signing templates of the page and the pagination.</returns>
+    public PdfGateSigningTemplateList ListSigningTemplates(
+        CancellationToken cancellationToken)
+    {
+        return ListSigningTemplates(new ListSigningTemplatesRequest(),
+            cancellationToken);
+    }
+
+    /// <summary>
+    ///     Lists the signing templates of the account, newest first. Signing
+    ///     templates built in the dashboard are returned too.
+    /// </summary>
+    /// <param name="request">List signing templates request payload. See <see cref="ListSigningTemplatesRequest" />.</param>
+    /// <returns>Signing templates of the page and the pagination.</returns>
+    public PdfGateSigningTemplateList ListSigningTemplates(
+        ListSigningTemplatesRequest request)
+    {
+        return ListSigningTemplates(request, CancellationToken.None);
+    }
+
+    /// <summary>
+    ///     Lists the signing templates of the account, newest first. Signing
+    ///     templates built in the dashboard are returned too.
+    /// </summary>
+    /// <param name="request">List signing templates request payload. See <see cref="ListSigningTemplatesRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Signing templates of the page and the pagination.</returns>
+    public PdfGateSigningTemplateList ListSigningTemplates(
+        ListSigningTemplatesRequest request,
+        CancellationToken cancellationToken)
+    {
+        Guard.ThrowIfNull(request);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.ListSigningTemplates(request.Page,
+            request.Limit);
+        var content = _httpClient.Get(url, cts.Token);
+
+        return _responseParser.Parse<PdfGateSigningTemplateList>(content,
+            url);
+    }
+
+    /// <summary>
+    ///     Lists the signing templates of the account, newest first. Signing
+    ///     templates built in the dashboard are returned too.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Signing templates of the page and the pagination.</returns>
+    public Task<PdfGateSigningTemplateList> ListSigningTemplatesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return ListSigningTemplatesAsync(new ListSigningTemplatesRequest(),
+            cancellationToken);
+    }
+
+    /// <summary>
+    ///     Lists the signing templates of the account, newest first. Signing
+    ///     templates built in the dashboard are returned too.
+    /// </summary>
+    /// <param name="request">List signing templates request payload. See <see cref="ListSigningTemplatesRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Signing templates of the page and the pagination.</returns>
+    public async Task<PdfGateSigningTemplateList> ListSigningTemplatesAsync(
+        ListSigningTemplatesRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        Guard.ThrowIfNull(request);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.ListSigningTemplates(request.Page,
+            request.Limit);
+        var content = await _httpClient.GetAsync(url, cts.Token)
+            .ConfigureAwait(false);
+
+        return _responseParser.Parse<PdfGateSigningTemplateList>(content,
+            url);
+    }
+
+    /// <summary>
+    ///     Gets a signing template by its identifier, with its documents, the roles
+    ///     of each document and the fields of each role.
+    /// </summary>
+    /// <param name="request">Get signing template request payload. See <see cref="GetSigningTemplateRequest" />.</param>
+    /// <returns>Signing template metadata response.</returns>
+    public PdfGateSigningTemplate GetSigningTemplate(
+        GetSigningTemplateRequest request)
+    {
+        return GetSigningTemplate(request, CancellationToken.None);
+    }
+
+    /// <summary>
+    ///     Gets a signing template by its identifier, with its documents, the roles
+    ///     of each document and the fields of each role.
+    /// </summary>
+    /// <param name="request">Get signing template request payload. See <see cref="GetSigningTemplateRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Signing template metadata response.</returns>
+    public PdfGateSigningTemplate GetSigningTemplate(
+        GetSigningTemplateRequest request,
+        CancellationToken cancellationToken)
+    {
+        Guard.ThrowIfNull(request);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.GetSigningTemplate(request.Id);
+        var content = _httpClient.Get(url, cts.Token);
+
+        return ParseSigningTemplate(content, url);
+    }
+
+    /// <summary>
+    ///     Gets a signing template by its identifier, with its documents, the roles
+    ///     of each document and the fields of each role.
+    /// </summary>
+    /// <param name="request">Get signing template request payload. See <see cref="GetSigningTemplateRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Signing template metadata response.</returns>
+    public async Task<PdfGateSigningTemplate> GetSigningTemplateAsync(
+        GetSigningTemplateRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        Guard.ThrowIfNull(request);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.GetSigningTemplate(request.Id);
+        var content = await _httpClient.GetAsync(url, cts.Token)
+            .ConfigureAwait(false);
+
+        return ParseSigningTemplate(content, url);
+    }
+
+    /// <summary>
+    ///     Updates a signing template. Only the properties that are set change, and
+    ///     at least one of the name, the metadata and the documents is needed. The
+    ///     metadata replaces the stored metadata as a whole. The documents replace
+    ///     every document of the template with new copies, and each new document
+    ///     gets a new document id. Envelopes created before the update keep their
+    ///     own documents and their template version.
+    /// </summary>
+    /// <param name="request">Update signing template request payload. See <see cref="UpdateSigningTemplateRequest" />.</param>
+    /// <returns>Updated signing template metadata response.</returns>
+    public PdfGateSigningTemplate UpdateSigningTemplate(
+        UpdateSigningTemplateRequest request)
+    {
+        return UpdateSigningTemplate(request, CancellationToken.None);
+    }
+
+    /// <summary>
+    ///     Updates a signing template. Only the properties that are set change, and
+    ///     at least one of the name, the metadata and the documents is needed. The
+    ///     metadata replaces the stored metadata as a whole. The documents replace
+    ///     every document of the template with new copies, and each new document
+    ///     gets a new document id. Envelopes created before the update keep their
+    ///     own documents and their template version.
+    /// </summary>
+    /// <param name="request">Update signing template request payload. See <see cref="UpdateSigningTemplateRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Updated signing template metadata response.</returns>
+    public PdfGateSigningTemplate UpdateSigningTemplate(
+        UpdateSigningTemplateRequest request,
+        CancellationToken cancellationToken)
+    {
+        Guard.ThrowIfNull(request);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.GetSigningTemplate(request.Id);
+        var content = _httpClient.PatchAsJson(url,
+            BuildUpdateSigningTemplateBody(request), cts.Token);
+
+        return ParseSigningTemplate(content, url);
+    }
+
+    /// <summary>
+    ///     Updates a signing template. Only the properties that are set change, and
+    ///     at least one of the name, the metadata and the documents is needed. The
+    ///     metadata replaces the stored metadata as a whole. The documents replace
+    ///     every document of the template with new copies, and each new document
+    ///     gets a new document id. Envelopes created before the update keep their
+    ///     own documents and their template version.
+    /// </summary>
+    /// <param name="request">Update signing template request payload. See <see cref="UpdateSigningTemplateRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Updated signing template metadata response.</returns>
+    public async Task<PdfGateSigningTemplate> UpdateSigningTemplateAsync(
+        UpdateSigningTemplateRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        Guard.ThrowIfNull(request);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.GetSigningTemplate(request.Id);
+        var content = await _httpClient.PatchAsJsonAsync(url,
+                BuildUpdateSigningTemplateBody(request), cts.Token)
+            .ConfigureAwait(false);
+
+        return ParseSigningTemplate(content, url);
+    }
+
+    /// <summary>
+    ///     Deletes a signing template and the files of its documents. Envelopes
+    ///     created from the template are not affected. Each one has its own copy of
+    ///     the documents and keeps the identifier and the version of the template.
+    /// </summary>
+    /// <param name="request">Delete signing template request payload. See <see cref="DeleteSigningTemplateRequest" />.</param>
+    public void DeleteSigningTemplate(
+        DeleteSigningTemplateRequest request)
+    {
+        DeleteSigningTemplate(request, CancellationToken.None);
+    }
+
+    /// <summary>
+    ///     Deletes a signing template and the files of its documents. Envelopes
+    ///     created from the template are not affected. Each one has its own copy of
+    ///     the documents and keeps the identifier and the version of the template.
+    /// </summary>
+    /// <param name="request">Delete signing template request payload. See <see cref="DeleteSigningTemplateRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    public void DeleteSigningTemplate(
+        DeleteSigningTemplateRequest request,
+        CancellationToken cancellationToken)
+    {
+        Guard.ThrowIfNull(request);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.GetSigningTemplate(request.Id);
+        _httpClient.Delete(url, cts.Token);
+    }
+
+    /// <summary>
+    ///     Deletes a signing template and the files of its documents. Envelopes
+    ///     created from the template are not affected. Each one has its own copy of
+    ///     the documents and keeps the identifier and the version of the template.
+    /// </summary>
+    /// <param name="request">Delete signing template request payload. See <see cref="DeleteSigningTemplateRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    public async Task DeleteSigningTemplateAsync(
+        DeleteSigningTemplateRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        Guard.ThrowIfNull(request);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.GetSigningTemplate(request.Id);
+        await _httpClient.DeleteAsync(url, cts.Token).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    ///     Creates an envelope from a signing template. The request takes the
+    ///     properties of <see cref="CreateEnvelopeRequest" /> with one difference. A
+    ///     document is named with the document id it has in the template, in place
+    ///     of a source document id. The request must include every document of the
+    ///     template, each one once. Every recipient needs a role of that document,
+    ///     and every role needs exactly one recipient. The envelope gets its own
+    ///     copy of every document and is created in the created status, so it is
+    ///     sent with <see cref="SendEnvelope(SendEnvelopeRequest)" />. The returned
+    ///     envelope carries the identifier of the template and the version it had
+    ///     when the envelope was created.
+    /// </summary>
+    /// <param name="request">Create envelope from signing template request payload. See <see cref="CreateSigningTemplateEnvelopeRequest" />.</param>
+    /// <returns>Created envelope metadata response.</returns>
+    public PdfGateEnvelope CreateSigningTemplateEnvelope(
+        CreateSigningTemplateEnvelopeRequest request)
+    {
+        return CreateSigningTemplateEnvelope(request, CancellationToken.None);
+    }
+
+    /// <summary>
+    ///     Creates an envelope from a signing template. The request takes the
+    ///     properties of <see cref="CreateEnvelopeRequest" /> with one difference. A
+    ///     document is named with the document id it has in the template, in place
+    ///     of a source document id. The request must include every document of the
+    ///     template, each one once. Every recipient needs a role of that document,
+    ///     and every role needs exactly one recipient. The envelope gets its own
+    ///     copy of every document and is created in the created status, so it is
+    ///     sent with <see cref="SendEnvelope(SendEnvelopeRequest)" />. The returned
+    ///     envelope carries the identifier of the template and the version it had
+    ///     when the envelope was created.
+    /// </summary>
+    /// <param name="request">Create envelope from signing template request payload. See <see cref="CreateSigningTemplateEnvelopeRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Created envelope metadata response.</returns>
+    public PdfGateEnvelope CreateSigningTemplateEnvelope(
+        CreateSigningTemplateEnvelopeRequest request,
+        CancellationToken cancellationToken)
+    {
+        Guard.ThrowIfNull(request);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.CreateSigningTemplateEnvelope(request.Id);
+        var jsonRequest = BuildCreateSigningTemplateEnvelopeBody(request);
+        var content = _httpClient.PostAsJson(url, jsonRequest,
+            cts.Token);
+
+        return _responseParser.ParseEnvelope(content, url);
+    }
+
+    /// <summary>
+    ///     Creates an envelope from a signing template. The request takes the
+    ///     properties of <see cref="CreateEnvelopeRequest" /> with one difference. A
+    ///     document is named with the document id it has in the template, in place
+    ///     of a source document id. The request must include every document of the
+    ///     template, each one once. Every recipient needs a role of that document,
+    ///     and every role needs exactly one recipient. The envelope gets its own
+    ///     copy of every document and is created in the created status, so it is
+    ///     sent with <see cref="SendEnvelope(SendEnvelopeRequest)" />. The returned
+    ///     envelope carries the identifier of the template and the version it had
+    ///     when the envelope was created.
+    /// </summary>
+    /// <param name="request">Create envelope from signing template request payload. See <see cref="CreateSigningTemplateEnvelopeRequest" />.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Created envelope metadata response.</returns>
+    public async Task<PdfGateEnvelope> CreateSigningTemplateEnvelopeAsync(
+        CreateSigningTemplateEnvelopeRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        Guard.ThrowIfNull(request);
+
+        using CancellationTokenSource cts =
+            CreateTimeoutTokenSource(_requestTimeouts.DefaultEndpoint,
+                cancellationToken);
+        var url = ApiRoutes.CreateSigningTemplateEnvelope(request.Id);
+        var jsonRequest = BuildCreateSigningTemplateEnvelopeBody(request);
+        var content = await _httpClient.PostAsJsonAsync(url, jsonRequest,
+            cts.Token).ConfigureAwait(false);
+
+        return _responseParser.ParseEnvelope(content, url);
+    }
+
+    private static string BuildUpdateSigningTemplateBody(
+        UpdateSigningTemplateRequest request)
+    {
+        // JsonOptions ignores null values, so only the properties that are
+        // set are sent. The id goes in the URL, not in the body.
+        return JsonSerializer.Serialize(new
+        {
+            name = request.Name,
+            metadata = request.Metadata,
+            documents = request.Documents
+        }, JsonOptions);
+    }
+
+    private static string BuildCreateSigningTemplateEnvelopeBody(
+        CreateSigningTemplateEnvelopeRequest request)
+    {
+        JsonObject body = JsonSerializer
+            .SerializeToNode(request, JsonOptions)!.AsObject();
+
+        // The id goes in the URL, not in the body. It is a required
+        // property, which System.Text.Json does not let JsonIgnore skip, so
+        // it is taken off the JSON object.
+        body.Remove("id");
+
+        // As in BuildCreateEnvelopeBody: "no branding" needs an explicit
+        // null, which JsonOptions would leave out.
+        if (request.NoBranding)
+            body["brandingId"] = null;
+
+        return body.ToJsonString(JsonOptions);
+    }
+
+    private PdfGateSigningTemplate ParseSigningTemplate(string content,
+        string url)
+    {
+        return _responseParser.Parse<PdfGateSigningTemplate>(content, url,
+            signingTemplate => !string.IsNullOrEmpty(signingTemplate.Id));
+    }
+
+    /// <summary>
     ///     Register a webhook endpoint to receive PDFGate event notifications.
     ///     The response includes a secret (returned only once, at creation time)
     ///     used to verify webhook payloads via <see cref="PdfGateWebhook.VerifySignature(string, string, string)" />.
